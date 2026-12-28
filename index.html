@@ -16,9 +16,8 @@ body{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:trans
 #yay{position:fixed;inset:0;overflow:hidden;background:#17a34a;pointer-events:none}
 #yay svg{position:absolute;fill:#fff6b8;animation:tw 3s ease-in-out infinite}
 @keyframes tw{0%,100%{opacity:.15;transform:scale(.45) rotate(0)}50%{opacity:1;transform:scale(1) rotate(45deg)}}
-#corner{position:fixed;top:0;right:0;width:88px;height:88px;display:flex;align-items:flex-start;justify-content:flex-end;padding:16px;touch-action:none;font-size:15px;color:#777;white-space:nowrap}
-#corner::after{content:"";width:8px;height:8px;border-radius:50%;background:#2c2c2c}
-#corner.hold::after{background:#f4f1ea}
+#gear{position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));width:84px;height:84px;padding:18px;border-radius:50%;background:#1b1b1b;touch-action:manipulation}
+#gear svg{display:block;width:100%;height:100%;fill:#8d8d8d}
 #panel{position:fixed;inset:0;overflow-y:auto;background:#17191d}
 .in{max-width:560px;margin:auto;padding:max(16px,env(safe-area-inset-top)) 16px 40px}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -35,7 +34,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffd23c;outline-offse
 .row b{flex:none;font-size:21px;white-space:nowrap}
 .row small{display:block;color:#ffd23c;font-size:14px}
 .dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px}
-.r{background:#e3221b}.y{background:#ffd23c}
+.r{background:#e3221b}.o{background:#ff8a00}.y{background:#ffd23c}
 .muted{color:#b3b6bc;font-size:15px}
 #edit{margin-top:14px;padding:16px;border-radius:16px;background:#23262c}
 #edit p{margin:0 0 10px}
@@ -43,8 +42,17 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffd23c;outline-offse
 .four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0}
 .four button{padding:8px 0}
 .stack{display:grid;gap:8px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.two input{display:block;width:100%;min-height:56px;font-size:20px;text-align:center;background:#111317;border:1px solid #555;border-radius:12px;color-scheme:dark}
+.bad{color:#ff9d8f;margin:8px 0}.bad:empty{display:none}
+#facepic{width:72px;height:72px;border-radius:50%;object-fit:cover}
 #err{color:#ff9d8f;min-height:1.4em;margin:8px 0}
 #tapme{position:fixed;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));text-align:center;color:#8a8a8a;font-size:15px;pointer-events:none}
+/* Upright phone: everything sits at the top, because the bottom half is in a mug */
+@media(orientation:portrait){
+  #timer{align-items:flex-start;padding-top:max(14px,env(safe-area-inset-top))}
+  #tapme{bottom:auto;top:calc(94vw + 26px + env(safe-area-inset-top))}
+}
 .box{margin-top:10px;padding:14px;border-radius:16px;background:#23262c}
 .box h3{font-size:18px;margin:0 0 8px}
 .song{display:flex;align-items:center;gap:8px;margin-bottom:8px}
@@ -62,13 +70,21 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffd23c;outline-offse
 .wk button[aria-pressed=true]{background:#f4f1ea;color:#17191d;font-weight:600}
 #vol{width:100%;height:44px;accent-color:#ffd23c}
 .pair{display:flex;flex-wrap:wrap;gap:8px}
-.pair button{flex:1}
+.pair button{flex:1 1 40%}
 </style>
 </head>
 <body>
-<div id="timer"><svg id="pic" viewBox="-100 -100 200 200" role="img" aria-label="Timer"></svg></div>
+<div id="timer"><svg id="pic" viewBox="-100 -100 200 200" role="img" aria-label="Timer">
+  <defs><clipPath id="round"><circle r="24"/></clipPath></defs>
+  <g id="shape"></g>
+  <g id="face" style="display:none">
+    <circle r="27" fill="#000"/>
+    <g id="cartoon" transform="scale(.52)"><circle r="46" fill="#f3d9c0"/><path d="M-46 0A46 46 0 0 1 46 0C40 -14 20 -26 0 -26S-40 -14 -46 0Z" fill="#7a4a2b"/><circle cx="-15" cy="2" r="4.5"/><circle cx="15" cy="2" r="4.5"/><path d="M-16 17Q0 32 16 17" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round"/></g>
+    <image id="photo" x="-24" y="-24" width="48" height="48" clip-path="url(#round)" preserveAspectRatio="xMidYMid slice" style="display:none"/>
+    <g id="cross" stroke-linecap="round"><path d="M-21-21L21 21M21-21L-21 21" stroke="#fff" stroke-width="13"/><path d="M-21-21L21 21M21-21L-21 21" stroke="#e3221b" stroke-width="9"/></g>
+  </g></svg></div>
 <div id="yay" hidden></div>
-<div id="corner" aria-label="Hold for settings"></div>
+<button id="gear" aria-label="Settings"><svg viewBox="-21 -21 42 42"><rect x="-3" y="-20" width="6" height="8" rx="1.5" transform="rotate(0)"/><rect x="-3" y="-20" width="6" height="8" rx="1.5" transform="rotate(45)"/><rect x="-3" y="-20" width="6" height="8" rx="1.5" transform="rotate(90)"/><rect x="-3" y="-20" width="6" height="8" rx="1.5" transform="rotate(135)"/><rect x="-3" y="-20" width="6" height="8" rx="1.5" transform="rotate(180)"/><rect x="-3" y="-20" width="6" height="8" rx="1.5" transform="rotate(225)"/><rect x="-3" y="-20" width="6" height="8" rx="1.5" transform="rotate(270)"/><rect x="-3" y="-20" width="6" height="8" rx="1.5" transform="rotate(315)"/><path fill-rule="evenodd" d="M-14 0a14 14 0 1 0 28 0a14 14 0 1 0-28 0ZM-6 0a6 6 0 1 0 12 0a6 6 0 1 0-12 0Z"/></svg></button>
 
 <div id="tapme" hidden>Tap once for music</div>
 
@@ -77,6 +93,16 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffd23c;outline-offse
   <p id="now" class="muted"></p>
   <div id="days"></div>
   <h2 id="dayname"></h2>
+  <div class="box">
+    <div id="busyshow" class="song"><span id="busytext" style="white-space:normal"></span><button id="busyset"></button><button id="busyclear">Clear</button></div>
+    <div id="busyedit" hidden>
+      <h3>When can't you come up?</h3>
+      <div class="two"><label>From<input id="bfrom" type="time"></label><label>Until<input id="bto" type="time"></label></div>
+      <div class="pair" style="margin:10px 0"><button data-b="-15">Until −15</button><button data-b="15">Until +15</button></div>
+      <p id="berr" class="bad" role="alert"></p>
+      <div class="pair"><button id="busycancel">Cancel</button><button id="busysave" class="go">Save for this day</button></div>
+    </div>
+  </div>
   <div id="rows"></div>
   <div id="edit" hidden>
     <p><strong id="ename"></strong></p>
@@ -105,17 +131,24 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffd23c;outline-offse
   <div class="box"><h3><label for="vol">Volume</label></h3><input id="vol" type="range" min="5" max="100" step="5">
     <p class="muted" style="margin:0">Also turn up the phone's own media volume.</p></div>
   <p id="merr" class="muted" role="alert"></p>
+  <h2>Your photo</h2>
+  <div class="box"><p class="muted" style="margin-top:0">Shows in the middle of the nap timer. It's small there, so crop it close to your face first. It stays on this phone.</p>
+    <div class="song"><img id="facepic" alt="Your photo" hidden><span></span><button id="facedel" hidden>Remove</button></div>
+    <label class="file"><span>Choose a photo</span><input id="facefile" type="file" accept="image/*"></label></div>
   <h2>See how it looks</h2>
   <p class="muted">Runs for 10 seconds, then goes back to the real timer.</p>
-  <div class="pair"><button id="pr">Red</button><button id="py">Yellow sun</button><button id="pg">Green sparkles</button></div>
+  <div class="pair"><button id="pr">Red</button><button id="po">Nap, busy</button><button id="py">Yellow sun</button><button id="pg">Green sparkles</button></div>
+  <h2>This phone</h2>
   <p id="status" class="muted"></p>
+  <button id="update" class="go" style="width:100%">Update now</button>
+  <p id="upmsg" class="muted" role="status"></p>
 </div></div>
 
 <script>
 {
 /* ---------- The usual week. Sunday is first. Times are 24-hour. ----------
    wake  = red ends, yellow starts     play = yellow ends (breakfast / get up)
-   nap   = afternoon red starts        nend = afternoon red ends
+   nap   = afternoon orange starts     nend = afternoon orange ends
    night = bedtime red starts                                               */
 const USUAL = [
   {wake:'06:00', play:'07:30', nap:'12:00', nend:'15:30', night:'18:30'}, // Sun
@@ -129,7 +162,7 @@ const USUAL = [
 const ORDER = ['wake','play','nap','nend','night'];
 const LABEL = {
   wake:['r','Night red ends, yellow starts'], play:['y','Yellow ends'],
-  nap:['r','Afternoon red starts'], nend:['r','Afternoon red ends'], night:['r','Bedtime red starts']};
+  nap:['o','Nap starts'], nend:['o','Nap ends'], night:['r','Bedtime red starts']};
 const DAY = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const $ = id => document.getElementById(id);
 
@@ -151,14 +184,20 @@ const times = d => Object.assign(weekly(d), saved.once[keyOf(d)]);
 const at = (d, t) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), +t.slice(0,2), +t.slice(3)).getTime();
 
 /* ---------- What should be showing right now ---------- */
+// Busy time on day d, kept inside the nap. Set for one date only, so it clears itself.
+function busyOn(d, t) {
+  if (!t.busy || t.skip) return null;
+  const a = Math.max(at(d,t.busy[0]), at(d,t.nap)), b = Math.min(at(d,t.busy[1]), at(d,t.nend));
+  return b > a ? [a, b] : null;
+}
 const PARTY = 15*60000; // green sparkles for 15 minutes after a timer ends
 function current(now) {
   let done = null;
   for (const n of [-1, 0]) {
     const d = dayAt(n), next = dayAt(n+1), t = times(d);
     const segs = [['yellow', at(d,t.wake), at(d,t.play)], ['red', at(d,t.night), at(next, times(next).wake)]];
-    if (!t.skip) segs.push(['red', at(d,t.nap), at(d,t.nend)]);
-    for (const [color, a, b] of segs) if (now >= a && now < b) return {color, left:(b-now)/(b-a), end:b};
+    if (!t.skip) segs.push(['orange', at(d,t.nap), at(d,t.nend)]);
+    for (const [color, a, b] of segs) if (now >= a && now < b) return {color, left:(b-now)/(b-a), end:b, a, b, t:now, busy:color === 'orange' && busyOn(d, t)};
     for (const [, a, b] of segs) if (b > a && now >= b && now < b+PARTY) done = {color:'green', left:1, end:b+PARTY};
   }
   return done; // only when no other timer is running
@@ -176,19 +215,31 @@ $('yay').innerHTML = Array.from({length:26}, (_, i) => {
   const size = 34+(i*37)%62, x = (i*61.8+7)%100, y = (i+.5)/26*100;
   return `<svg viewBox="-10 -10 20 20" style="width:${size}px;height:${size}px;left:calc(${x.toFixed(1)}% - ${size/2}px);top:calc(${y.toFixed(1)}% - ${size/2}px);animation-delay:-${(i*.73%3).toFixed(2)}s;animation-duration:${(2.4+i%5*.5).toFixed(1)}s"><path d="M0-10Q1.4-1.4 10 0 1.4 1.4 0 10-1.4 1.4-10 0-1.4-1.4 0-10Z"/></svg>`;
 }).join('');
+function pie2(from, to, r) { // slice between two fractions of the circle, clockwise from 12
+  if (to - from > .9995) return `<circle r="${r}"/>`;
+  const p = f => (r*Math.sin(f*2*Math.PI)).toFixed(2)+' '+(-r*Math.cos(f*2*Math.PI)).toFixed(2);
+  return to > from ? `<path d="M0 0 L${p(from)} A${r} ${r} 0 ${to-from>.5?1:0} 1 ${p(to)}Z"/>` : '';
+}
 let preview = null, shown = '';
 function draw() {
   const now = Date.now();
   let s = current(now);
   if (preview) {
     const left = 1-(now-preview.t)/10000;
-    if (left <= 0) preview = null; else s = {color:preview.color, left};
+    if (left <= 0) preview = null; else s = {color:preview.color, left, a:0, b:10000, t:(1-left)*10000, busy:[0,5500]};
   }
-  let html = '';
+  let html = '', nap = s && s.color === 'orange';
   if (s && s.color === 'red') html = `<circle r="95" fill="#260504"/><g fill="#e3221b">${pie(s.left,95)}</g>`;
   if (s && s.color === 'yellow') html = `<g fill="#ffd23c">${RAYS}</g><circle r="69" fill="#000" stroke="#ffd23c" stroke-width="2"/><g fill="#ffd23c">${pie(s.left,70)}</g>`;
+  if (nap) {
+    // white band = time until a grown-up can come; it only covers what is left of the busy time
+    const w = s.busy && s.busy[1] > s.t ? pie2((s.b-s.busy[1])/(s.b-s.a), Math.min(s.left, (s.b-s.busy[0])/(s.b-s.a)), 58) : '';
+    html = `<circle r="94.5" fill="#000" stroke="#555"/><g fill="#ff8a00">${pie(s.left,95)}</g><g fill="#fff">${w}</g>`;
+    $('cross').style.display = s.busy && s.t >= s.busy[0] && s.t < s.busy[1] ? '' : 'none';
+  }
+  $('face').style.display = nap ? '' : 'none';
   $('yay').hidden = !(s && s.color === 'green');
-  if (html !== shown) { $('pic').innerHTML = shown = html; }
+  if (html !== shown) { $('shape').innerHTML = shown = html; }
 }
 setInterval(draw, 1000);
 
@@ -200,7 +251,7 @@ const M = saved.music = Object.assign({vol:80,
   happy:{before:3, days:[0,1,2,3,4,5,6]},
   cleanPM:{before:5, days:[0,1,2,3,4,5,6]}}, saved.music);
 saved.heard = saved.heard || {}; saved.turn = saved.turn || {used:[]};
-let songs = [], db = null;
+let songs = [], db = null, photoUrl = '';
 const ask = q => new Promise((ok, no) => { q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
 const box = mode => db.transaction('songs', mode).objectStore('songs');
 async function loadSongs() {
@@ -209,7 +260,14 @@ async function loadSongs() {
     q.onupgradeneeded = () => q.result.createObjectStore('songs', {keyPath:'id', autoIncrement:true});
     db = await ask(q);
   }
-  songs = await ask(box('readonly').getAll());
+  const all = await ask(box('readonly').getAll());
+  songs = all.filter(x => x.kind !== 'face');
+  const f = all.find(x => x.kind === 'face');
+  if (photoUrl) URL.revokeObjectURL(photoUrl);
+  photoUrl = f ? URL.createObjectURL(f.blob) : '';
+  $('photo').setAttribute('href', photoUrl);
+  $('photo').style.display = f ? '' : 'none'; $('cartoon').style.display = f ? 'none' : '';
+  $('facepic').src = photoUrl; $('facepic').hidden = !f; $('facedel').hidden = !f;
 }
 const has = kind => songs.some(x => x.kind === kind);
 
@@ -276,7 +334,7 @@ function music() {
     el.querySelectorAll('span').forEach((e, i) => { e.textContent = list[i].name; });
   }
   $('cleanbtn').textContent = has('clean') ? 'Choose a different song' : 'Choose a song';
-  for (const n in SLOT) $('w-'+n).innerHTML = `<div class="step"><button data-s="${n}" data-m="-1" aria-label="Fewer minutes">−</button><b>${M[n].before}</b><button data-s="${n}" data-m="1" aria-label="More minutes">+</button><span>${SLOT[n]}, minutes before ${n==='cleanPM'?'red':'yellow'} ends</span></div><div class="wk">${DAY.map((d, i) => `<button data-s="${n}" data-d="${i}" aria-label="${d}" aria-pressed="${M[n].days.includes(i)}">${d.slice(0,2)}</button>`).join('')}</div>`;
+  for (const n in SLOT) $('w-'+n).innerHTML = `<div class="step"><button data-s="${n}" data-m="-1" aria-label="Fewer minutes">−</button><b>${M[n].before}</b><button data-s="${n}" data-m="1" aria-label="More minutes">+</button><span>${SLOT[n]}, minutes before ${n==='cleanPM'?'nap':'yellow'} ends</span></div><div class="wk">${DAY.map((d, i) => `<button data-s="${n}" data-d="${i}" aria-label="${d}" aria-pressed="${M[n].days.includes(i)}">${d.slice(0,2)}</button>`).join('')}</div>`;
   $('vol').value = M.vol;
   pick = pick || dayAt(0);
   const s = slots(pick), hm = x => { const d = new Date(x); return nice(pad(d.getHours())+':'+pad(d.getMinutes())); };
@@ -323,7 +381,7 @@ async function stayOn() {
 document.addEventListener('visibilitychange', () => { stayOn(); draw(); });
 setInterval(stayOn, 30000);
 
-/* ---------- Tap = full screen. Hold the corner = settings. ---------- */
+/* ---------- Tap = full screen. Gear = settings. ---------- */
 let wasTapped = false; // a first tap only switches sound on; later taps stop a song
 $('timer').addEventListener('click', () => {
   stayOn();
@@ -333,13 +391,7 @@ $('timer').addEventListener('click', () => {
     document.documentElement.requestFullscreen().catch(() => {});
 });
 document.addEventListener('contextmenu', e => e.preventDefault());
-let holding = 0;
-$('corner').addEventListener('pointerdown', () => {
-  $('corner').classList.add('hold');
-  clearTimeout(holding); holding = setTimeout(() => { release(); openPanel(); }, 2000);
-});
-function release() { clearTimeout(holding); $('corner').classList.remove('hold'); }
-for (const e of ['pointerup','pointercancel','pointerleave']) $('corner').addEventListener(e, release);
+$('gear').onclick = () => openPanel();
 
 /* ---------- Settings ---------- */
 let pick = null, field = null, idle = 0;
@@ -348,7 +400,7 @@ const dateText = d => DAY[d.getDay()]+', '+d.toLocaleDateString('en-US',{month:'
 function openPanel() {
   const today = dayAt(0);
   pick = Date.now() >= at(today, times(today).night) ? dayAt(1) : today; // after bedtime, start on tomorrow
-  field = null; $('panel').hidden = false; $('panel').scrollTop = 0; render(); poke();
+  field = null; busyOpen = false; $('upmsg').textContent = ''; $('panel').hidden = false; $('panel').scrollTop = 0; render(); poke();
 }
 function closePanel() { wasTapped = true; if (cur && cur.test) halt(); clearTimeout(idle); $('panel').hidden = true; draw(); }
 function poke() { clearTimeout(idle); idle = setTimeout(closePanel, 180000); }
@@ -365,12 +417,69 @@ function render() {
     const off = t.skip && (f==='nap'||f==='nend');
     return `<button class="row" data-f="${f}" ${off?'disabled':''}><span><i class="dot ${LABEL[f][0]}"></i>${LABEL[f][1]}${t[f]!==w[f]&&!off?`<small>Just this day. Usually ${nice(w[f])}</small>`:''}</span><b>${off?'Off':nice(t[f])}</b></button>`;
   }).join('') + `<button class="row" id="skip"><span>${t.skip?'Turn the afternoon timer back on':'No afternoon timer this day'}</span></button>`;
-  $('edit').hidden = !field; music();
-  $('status').textContent = (lock && !lock.released ? 'Screen will stay on.' : 'This browser is not holding the screen on. Turn on "Stay awake" in Developer options.')
+  $('edit').hidden = !field; music(); busyRender();
+  $('status').textContent = 'Version '+VERSION+'. '+(lock && !lock.released ? 'Screen will stay on.' : 'This browser is not holding the screen on. Turn on "Stay awake" in Developer options.')
     + (offline ? ' Ready to work without Wi-Fi.' : ' Not ready to work without Wi-Fi yet.')
     + (canSave ? '' : ' Changes could not be saved on this phone.');
 }
-$('days').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { pick = dayAt(+b.dataset.n); field = null; render(); } });
+/* Busy time */
+let busyOpen = false;
+function busyRender() {
+  const b = times(pick).busy;
+  $('busyshow').hidden = busyOpen; $('busyedit').hidden = !busyOpen;
+  $('busytext').textContent = b ? `Busy ${nice(b[0])} to ${nice(b[1])}. Red X until then.` : 'Free to come up all nap';
+  $('busyset').textContent = b ? 'Change' : "I'm busy"; $('busyclear').hidden = !b;
+}
+const mins = v => +v.slice(0,2)*60 + +v.slice(3), clock = n => pad(Math.floor(n/60))+':'+pad(n%60);
+$('busyset').onclick = () => {
+  const t = times(pick), b = t.busy || [t.nap, clock(Math.min(mins(t.nap)+105, mins(t.nend)))];
+  $('bfrom').value = b[0]; $('bto').value = b[1]; $('berr').textContent = ''; busyOpen = true; busyRender();
+};
+$('busyedit').addEventListener('click', e => { const m = +e.target.dataset.b, v = $('bto').value; if (m && v) $('bto').value = clock(Math.min(1439, Math.max(0, mins(v)+m))); if (m) $('berr').textContent = ''; });
+$('busyedit').addEventListener('input', () => { $('berr').textContent = ''; });
+$('busycancel').onclick = () => { busyOpen = false; busyRender(); };
+$('busysave').onclick = () => {
+  const a = $('bfrom').value, b = $('bto').value, t = times(pick);
+  const bad = !a || !b ? 'Pick both times.' : a >= b ? '"Until" needs to be later than "From."' : t.skip ? 'The nap timer is off this day.'
+    : b <= t.nap || a >= t.nend ? `That's outside nap time (${nice(t.nap)} to ${nice(t.nend)}).` : '';
+  $('berr').textContent = bad; if (bad) return;
+  const k = keyOf(pick); saved.once[k] = Object.assign({}, saved.once[k], {busy:[a, b]});
+  busyOpen = false; store(); draw(); render();
+};
+$('busyclear').onclick = () => { delete saved.once[keyOf(pick)].busy; store(); draw(); render(); };
+
+/* Photo: shrunk to a small square before it is saved */
+$('facefile').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const im = await createImageBitmap(f), n = Math.min(im.width, im.height), c = document.createElement('canvas');
+    c.width = c.height = 480;
+    c.getContext('2d').drawImage(im, (im.width-n)/2, (im.height-n)/2, n, n, 0, 0, 480, 480);
+    const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', .9));
+    await dropFace(); await ask(box('readwrite').add({kind:'face', name:'', blob})); await loadSongs();
+  } catch (err) { $('merr').textContent = 'That photo could not be used.'; }
+  e.target.value = '';
+};
+async function dropFace() { for (const x of await ask(box('readonly').getAll())) if (x.kind === 'face') await ask(box('readwrite').delete(x.id)); }
+$('facedel').onclick = async () => { await dropFace(); await loadSongs(); };
+
+/* Update now: fetch the newest page, keep it for airplane mode, then reopen it */
+const VERSION = '5';
+$('update').onclick = async () => {
+  const say = m => { $('upmsg').textContent = m; };
+  say('Checking...');
+  try {
+    const res = await fetch('./?u='+Date.now(), {cache:'no-store'}); if (!res.ok) throw 0;
+    const text = await res.text(), v = (text.match(/const VERSION = '([^']+)'/) || [])[1];
+    if (!v) throw 0;
+    if (v === VERSION) { say('You already have the newest version.'); return; }
+    if (window.caches) await (await caches.open('kids-timer')).put('./', new Response(text, {headers:{'Content-Type':'text/html; charset=utf-8'}}));
+    say('Updating to version '+v+'. Tap once when it reopens.');
+    setTimeout(() => location.reload(), 1500);
+  } catch (e) { say('Could not reach the internet. Turn on Wi-Fi and try again.'); }
+};
+
+$('days').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { pick = dayAt(+b.dataset.n); field = null; busyOpen = false; render(); } });
 $('rows').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.id === 'skip') {
@@ -417,7 +526,7 @@ $('usual').onclick = () => { delete saved.once[keyOf(pick)][field]; field = null
 $('cancel').onclick = () => { field = null; render(); };
 $('done').onclick = closePanel;
 const show = color => () => { preview = {color, t:Date.now()}; closePanel(); };
-$('pr').onclick = show('red'); $('py').onclick = show('yellow'); $('pg').onclick = show('green');
+$('pr').onclick = show('red'); $('po').onclick = show('orange'); $('py').onclick = show('yellow'); $('pg').onclick = show('green');
 
 /* ---------- Work without Wi-Fi ---------- */
 let offline = false;

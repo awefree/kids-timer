@@ -11,8 +11,12 @@ self.addEventListener('fetch', e => {
   e.respondWith((async () => {
     const c = await caches.open(CACHE);
     try {
-      const r = await fetch(e.request, {cache:'no-cache', signal:AbortSignal.timeout(6000)});
-      if (r.ok) { await c.put('./', r.clone()); return r; }
+      // the ?u= part gets past GitHub's 10-minute cache
+      const r = await fetch('./?u='+Date.now(), {cache:'no-store', signal:AbortSignal.timeout(6000)});
+      if (r.ok) {
+        const page = new Response(await r.blob(), {headers:{'Content-Type':'text/html; charset=utf-8'}});
+        await c.put('./', page.clone()); return page;
+      }
     } catch (err) {}
     return (await c.match('./')) || Response.error();
   })());
