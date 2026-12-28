@@ -186,7 +186,7 @@ function draw() {
   }
   let html = '';
   if (s && s.color === 'red') html = `<circle r="95" fill="#260504"/><g fill="#e3221b">${pie(s.left,95)}</g>`;
-  if (s && s.color === 'yellow') html = `<g fill="#ffd23c">${RAYS}</g><circle r="70" fill="#3a2f08"/><g fill="#ffd23c">${pie(s.left,70)}</g>`;
+  if (s && s.color === 'yellow') html = `<g fill="#ffd23c">${RAYS}</g><circle r="69" fill="#000" stroke="#ffd23c" stroke-width="2"/><g fill="#ffd23c">${pie(s.left,70)}</g>`;
   $('yay').hidden = !(s && s.color === 'green');
   if (html !== shown) { $('pic').innerHTML = shown = html; }
 }
