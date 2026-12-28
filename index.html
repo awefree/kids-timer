@@ -133,8 +133,8 @@ function current(now) {
 const RAYS = Array.from({length:12}, (_, i) => `<path d="M-9 -77 L0 -98 L9 -77Z" transform="rotate(${i*30})"/>`).join('');
 function pie(left, r) {
   if (left > .9995) return `<circle r="${r}"/>`;
-  const a = (1-left)*2*Math.PI, x = r*Math.sin(a), y = -r*Math.cos(a);
-  return `<path d="M0 0 L${x.toFixed(2)} ${y.toFixed(2)} A${r} ${r} 0 ${left>.5?1:0} 1 0 ${-r}Z"/>`;
+  const a = left*2*Math.PI, x = r*Math.sin(a), y = -r*Math.cos(a);
+  return `<path d="M0 0 L0 ${-r} A${r} ${r} 0 ${left>.5?1:0} 1 ${x.toFixed(2)} ${y.toFixed(2)}Z"/>`;
 }
 // 26 stars, scattered evenly, each twinkling on its own beat
 $('yay').innerHTML = Array.from({length:26}, (_, i) => {
