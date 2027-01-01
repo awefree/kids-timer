@@ -120,6 +120,12 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffd23c;outline-offse
       <p class="muted" style="margin-bottom:0">Shows "Waking up in…" overnight, with no sounds. A countdown you set that ends sooner shows first.</p>
     </div>
     <div class="box">
+      <h3>Every nap</h3>
+      <p id="naptext" style="margin:0 0 10px"></p>
+      <button id="naptoggle" style="width:100%"></button>
+      <p class="muted" style="margin-bottom:0">Shows "Nap ends in…" with one chime 15 minutes before the end and two at 5 minutes. To change a day's times on this device, tap Kids' timer at the top, change them, then tap My countdown again.</p>
+    </div>
+    <div class="box">
       <button id="csound" style="width:100%;margin-bottom:8px"></button>
       <button id="ctest" style="width:100%">Play the "now" sound</button>
       <p class="muted" style="margin-bottom:0">Two beeps at 10 minutes, three at 5, a chime at the time. If the page was just opened, tap it once so it's allowed to make sound.</p>
@@ -315,14 +321,34 @@ function nightly(now) { // the standing overnight countdown to waking up
   }
   return null;
 }
+function napNow(now) { // the kids' nap, from the same schedule as the kids' timer
+  const d = dayAt(0), t = times(d);
+  if (saved.napOff || t.skip) return null;
+  const a = at(d, t.nap), b = at(d, t.nend);
+  return now >= a && now < b ? {a, b} : null;
+}
+function napChime(end, ms) { // one chime 15 minutes before nap ends, two at 5; never late, never twice
+  for (const [m, n] of [[15,1],[5,2]]) {
+    const key = end+'|'+m;
+    if (ms > m*60000 || ms <= (m-1)*60000 || saved.napRung === key) continue;
+    saved.napRung = key; store();
+    if (saved.csound !== false) tone(Array(n).fill(CHIME).flat());
+  }
+}
 function drawMe(now) {
   let c = counts(now)[0];
-  const nt = nightly(now);
+  const nt = nightly(now), np = !nt && napNow(now);
+  if (np) napChime(np.b, np.b-now);
+  if (c && np && c.at > now && c.at >= np.b) { beeps(c, c.at-now); c = null; } // nap shows first, but your sounds still play
   if (c && nt && c.at > now && c.at >= nt.b) c = null; // waking up comes first
   let html = '', words = 'Tap the gear to set a countdown';
   if (!c && nt) {
     html = `<circle r="95" fill="#260504"/><g fill="#e3221b">${pie((nt.b-now)/(nt.b-nt.a),95)}</g>`;
     words = 'Waking up in '+span(nt.b-now);
+  }
+  if (!c && np) {
+    html = `<circle r="94.5" fill="#000" stroke="#555"/><g fill="#ff8a00">${pie((np.b-now)/(np.b-np.a),95)}</g>`;
+    words = 'Nap ends in '+span(np.b-now);
   }
   if (c) {
     const ms = c.at - now;
@@ -339,7 +365,7 @@ function drawMe(now) {
   if ($('left').textContent !== words) $('left').textContent = words;
   $('left').hidden = false; document.body.classList.add('words');
   $('tapme').textContent = 'Tap once so the sounds can play';
-  $('tapme').hidden = !c || saved.csound === false || tapped();
+  $('tapme').hidden = !(c || np) || saved.csound === false || tapped();
 }
 // Sounds, made by the browser (no files needed)
 let actx = null;
@@ -375,12 +401,16 @@ function meRender() {
     e.textContent = hm(c.at)+(keyOf(new Date(c.at)) !== today ? ' tomorrow' : '')+' – '+(c.text || 'Countdown'); });
   $('csound').textContent = 'Sounds: '+(saved.csound === false ? 'Off' : 'On');
   [$('nfrom').value, $('nto').value] = nightT();
+  const t = times(dayAt(0));
+  $('naptext').textContent = t.skip ? 'No nap timer today.' : 'Today: '+nice(t.nap)+' to '+nice(t.nend);
+  $('naptoggle').textContent = 'Every nap: '+(saved.napOff ? 'Off' : 'On');
   $('ntoggle').textContent = 'Every night: '+(saved.nightOff ? 'Off' : 'On');
 }
 for (const id of ['nfrom','nto']) $(id).addEventListener('change', () => {
   if ($('nfrom').value && $('nto').value && $('nfrom').value !== $('nto').value) { saved.nightT = [$('nfrom').value, $('nto').value]; store(); draw(); }
   else meRender();
 });
+$('naptoggle').onclick = () => { saved.napOff = !saved.napOff; store(); meRender(); draw(); };
 $('ntoggle').onclick = () => { saved.nightOff = !saved.nightOff; store(); meRender(); draw(); };
 function addCount() {
   audio();
@@ -643,7 +673,7 @@ async function dropFace() { for (const x of await ask(box('readonly').getAll()))
 $('facedel').onclick = async () => { await dropFace(); await loadSongs(); };
 
 /* Update now: fetch the newest page, keep it for airplane mode, then reopen it */
-const VERSION = '8';
+const VERSION = '9';
 $('update').onclick = async () => {
   const say = m => { $('upmsg').textContent = m; };
   say('Checking...');
