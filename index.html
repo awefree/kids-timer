@@ -114,6 +114,12 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffd23c;outline-offse
     </div>
     <div id="clist"></div>
     <div class="box">
+      <h3>Every night</h3>
+      <div class="two"><label>From<input id="nfrom" type="time"></label><label>Waking up at<input id="nto" type="time"></label></div>
+      <button id="ntoggle" style="width:100%;margin-top:10px"></button>
+      <p class="muted" style="margin-bottom:0">Shows "Waking up in…" overnight, with no sounds. A countdown you set that ends sooner shows first.</p>
+    </div>
+    <div class="box">
       <button id="csound" style="width:100%;margin-bottom:8px"></button>
       <button id="ctest" style="width:100%">Play the "now" sound</button>
       <p class="muted" style="margin-bottom:0">Two beeps at 10 minutes, three at 5, a chime at the time. If the page was just opened, tap it once so it's allowed to make sound.</p>
@@ -299,9 +305,25 @@ function counts(now) { // soonest first; finished ones drop off
   if (saved.counts.length !== n) store();
   return saved.counts;
 }
+const nightT = () => saved.nightT || ['20:00','06:00'];
+function nightly(now) { // the standing overnight countdown to waking up
+  if (saved.nightOff) return null;
+  const [f, w] = nightT();
+  for (const k of [-1, 0]) {
+    const a = at(dayAt(k), f); let b = at(dayAt(k), w); if (b <= a) b = at(dayAt(k+1), w);
+    if (now >= a && now < b) return {a, b};
+  }
+  return null;
+}
 function drawMe(now) {
-  const c = counts(now)[0];
+  let c = counts(now)[0];
+  const nt = nightly(now);
+  if (c && nt && c.at > now && c.at >= nt.b) c = null; // waking up comes first
   let html = '', words = 'Tap the gear to set a countdown';
+  if (!c && nt) {
+    html = `<circle r="95" fill="#260504"/><g fill="#e3221b">${pie((nt.b-now)/(nt.b-nt.a),95)}</g>`;
+    words = 'Waking up in '+span(nt.b-now);
+  }
   if (c) {
     const ms = c.at - now;
     if (ms <= 0) { html = '<circle r="95" fill="#e3221b" class="pulse"/>'; words = (c.text || 'Time')+' – now!'; }
@@ -352,7 +374,14 @@ function meRender() {
   $('clist').querySelectorAll('span').forEach((e, i) => { const c = list[i];
     e.textContent = hm(c.at)+(keyOf(new Date(c.at)) !== today ? ' tomorrow' : '')+' – '+(c.text || 'Countdown'); });
   $('csound').textContent = 'Sounds: '+(saved.csound === false ? 'Off' : 'On');
+  [$('nfrom').value, $('nto').value] = nightT();
+  $('ntoggle').textContent = 'Every night: '+(saved.nightOff ? 'Off' : 'On');
 }
+for (const id of ['nfrom','nto']) $(id).addEventListener('change', () => {
+  if ($('nfrom').value && $('nto').value && $('nfrom').value !== $('nto').value) { saved.nightT = [$('nfrom').value, $('nto').value]; store(); draw(); }
+  else meRender();
+});
+$('ntoggle').onclick = () => { saved.nightOff = !saved.nightOff; store(); meRender(); draw(); };
 function addCount() {
   audio();
   const v = $('ctime').value; if (!v) { $('cerr').textContent = 'Pick a time first.'; return; }
@@ -614,7 +643,7 @@ async function dropFace() { for (const x of await ask(box('readonly').getAll()))
 $('facedel').onclick = async () => { await dropFace(); await loadSongs(); };
 
 /* Update now: fetch the newest page, keep it for airplane mode, then reopen it */
-const VERSION = '7';
+const VERSION = '8';
 $('update').onclick = async () => {
   const say = m => { $('upmsg').textContent = m; };
   say('Checking...');
