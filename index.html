@@ -78,6 +78,11 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffd23c;outline-offse
 #vol{width:100%;height:44px;accent-color:#ffd23c}
 .pair{display:flex;flex-wrap:wrap;gap:8px}
 .pair button{flex:1 1 40%}
+/* My countdown (grown-up version) */
+#modes button[aria-pressed=true]{background:#f4f1ea;color:#17191d;font-weight:600}
+.full{display:block;width:100%;min-height:56px;font-size:20px;background:#111317;border:1px solid #555;border-radius:12px;color-scheme:dark;padding:0 14px;margin:4px 0 10px;-webkit-user-select:text;user-select:text}
+.pulse{animation:pl 1s ease-in-out infinite}
+@keyframes pl{50%{opacity:.35}}
 </style>
 </head>
 <body>
@@ -96,7 +101,25 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffd23c;outline-offse
 <div id="tapme" hidden>Tap once for music</div>
 
 <div id="panel" hidden><div class="in">
-  <header><h1>Timer times</h1><button id="done" class="go">Done</button></header>
+  <header><h1 id="ptitle">Timer times</h1><button id="done" class="go">Done</button></header>
+  <div id="modes" class="pair" style="margin-top:14px"><button data-mode="kid">Kids' timer</button><button data-mode="me">My countdown</button></div>
+  <div id="meset" hidden>
+    <div class="box">
+      <h3>New countdown</h3>
+      <label>Count down to<input id="ctime" type="time" class="full"></label>
+      <div class="pair" style="margin-bottom:10px"><button data-c="15">In 15 min</button><button data-c="30">In 30 min</button><button data-c="60">In 1 hr</button></div>
+      <label>What it says<input id="ctext" type="text" class="full" maxlength="60" placeholder="Leave for Dr. Rogers" autocomplete="off"></label>
+      <p id="cerr" class="bad" role="alert"></p>
+      <button id="cadd" class="go" style="width:100%">Start countdown</button>
+    </div>
+    <div id="clist"></div>
+    <div class="box">
+      <button id="csound" style="width:100%;margin-bottom:8px"></button>
+      <button id="ctest" style="width:100%">Play the "now" sound</button>
+      <p class="muted" style="margin-bottom:0">Two beeps at 10 minutes, three at 5, a chime at the time. If the page was just opened, tap it once so it's allowed to make sound.</p>
+    </div>
+  </div>
+  <div id="kidset">
   <p id="now" class="muted"></p>
   <div id="days"></div>
   <h2 id="dayname"></h2>
@@ -145,9 +168,10 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffd23c;outline-offse
   <h2>See how it looks</h2>
   <p class="muted">Runs for 10 seconds, then goes back to the real timer.</p>
   <div class="pair"><button id="pr">Red</button><button id="po">Nap, busy</button><button id="py">Yellow sun</button><button id="pg">Green sparkles</button></div>
-  <h2>This phone</h2>
-  <button id="words" style="width:100%"></button>
-  <p class="muted">Shows "Waking up in 4 hrs 12 min" above the timer. Only on this device.</p>
+  </div>
+  <h2>This device</h2>
+  <div id="wordsbox"><button id="words" style="width:100%"></button>
+  <p class="muted">Shows "Waking up in 4 hrs 12 min" above the timer. Only on this device.</p></div>
   <p id="status" class="muted"></p>
   <button id="update" class="go" style="width:100%">Update now</button>
   <p id="upmsg" class="muted" role="status"></p>
@@ -232,6 +256,7 @@ function pie2(from, to, r) { // slice between two fractions of the circle, clock
 let preview = null, shown = '';
 function draw() {
   const now = Date.now();
+  if (isMe()) return drawMe(now);
   let s = current(now);
   if (preview) {
     const left = 1-(now-preview.t)/10000;
@@ -261,6 +286,98 @@ function span(ms) {
   return [h ? h+(h === 1 ? ' hr' : ' hrs') : '', r ? r+' min' : ''].filter(Boolean).join(' ');
 }
 setInterval(draw, 1000);
+
+/* ---------- My countdown (grown-up version, chosen per device) ----------
+   Counts down to a time of day, so it never needs resetting. */
+saved.counts = saved.counts || [];
+const isMe = () => saved.mode === 'me';
+const NOWSHOW = 5*60000; // "now!" stays up for 5 minutes, or until tapped
+const hm = x => { const d = new Date(x); return nice(pad(d.getHours())+':'+pad(d.getMinutes())); };
+function counts(now) { // soonest first; finished ones drop off
+  const n = saved.counts.length;
+  saved.counts = saved.counts.filter(c => c.at + NOWSHOW > now).sort((a, b) => a.at - b.at);
+  if (saved.counts.length !== n) store();
+  return saved.counts;
+}
+function drawMe(now) {
+  const c = counts(now)[0];
+  let html = '', words = 'Tap the gear to set a countdown';
+  if (c) {
+    const ms = c.at - now;
+    if (ms <= 0) { html = '<circle r="95" fill="#e3221b" class="pulse"/>'; words = (c.text || 'Time')+' – now!'; }
+    else {
+      const left = Math.min(1, ms/Math.max(60000, c.at - c.set)), col = ms <= 300000 ? '#e3221b' : '#ff8a00';
+      html = `<circle r="95" fill="#1d1d1d"/><g fill="${col}">${pie(left,95)}</g>`;
+      words = c.text ? c.text+' in '+span(ms) : span(ms)+' left';
+    }
+    beeps(c, ms);
+  }
+  $('face').style.display = 'none'; $('yay').hidden = true;
+  if (html !== shown) $('shape').innerHTML = shown = html;
+  if ($('left').textContent !== words) $('left').textContent = words;
+  $('left').hidden = false; document.body.classList.add('words');
+  $('tapme').textContent = 'Tap once so the sounds can play';
+  $('tapme').hidden = !c || saved.csound === false || tapped();
+}
+// Sounds, made by the browser (no files needed)
+let actx = null;
+function audio() {
+  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) {}
+  return actx;
+}
+function tone(notes) {
+  const a = audio(); if (!a) return;
+  let t = a.currentTime + .05;
+  for (const [f, d, gap] of notes) {
+    const o = a.createOscillator(), g = a.createGain();
+    o.type = 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.35, t+.02); g.gain.exponentialRampToValueAtTime(.001, t+d);
+    o.connect(g).connect(a.destination); o.start(t); o.stop(t+d+.05); t += d+gap;
+  }
+}
+const CHIME = [[880,.18,.06],[1175,.18,.06],[1568,.4,.5]];
+const SOUND = {ten:[[660,.25,.15],[660,.25,0]], five:[[784,.2,.1],[784,.2,.1],[784,.2,0]], now:[...CHIME, ...CHIME, ...CHIME]};
+function beeps(c, ms) {
+  let hit = false;
+  const on = saved.csound !== false;
+  if (ms <= 600000 && !c.b10) { c.b10 = hit = 1; if (on && ms > 300000) tone(SOUND.ten); }
+  if (ms <= 300000 && !c.b5) { c.b5 = hit = 1; if (on && ms > 0) tone(SOUND.five); }
+  if (ms <= 0 && !c.b0) { c.b0 = hit = 1; if (on && ms > -60000) tone(SOUND.now); }
+  if (hit) store();
+}
+document.addEventListener('pointerdown', () => { if (isMe()) audio(); });
+function meRender() {
+  const list = counts(Date.now()), today = keyOf(dayAt(0));
+  $('clist').innerHTML = list.length ? '<h2>Coming up</h2>'+list.map(c => `<div class="song"><span></span><button data-cdel="${c.id}">Remove</button></div>`).join('') : '';
+  $('clist').querySelectorAll('span').forEach((e, i) => { const c = list[i];
+    e.textContent = hm(c.at)+(keyOf(new Date(c.at)) !== today ? ' tomorrow' : '')+' – '+(c.text || 'Countdown'); });
+  $('csound').textContent = 'Sounds: '+(saved.csound === false ? 'Off' : 'On');
+}
+function addCount() {
+  audio();
+  const v = $('ctime').value; if (!v) { $('cerr').textContent = 'Pick a time first.'; return; }
+  const now = Date.now(); let t = at(dayAt(0), v); if (t <= now) t = at(dayAt(1), v); // already passed today = tomorrow
+  const c = {id:now, at:t, text:$('ctext').value.trim(), set:Math.max(now, ...saved.counts.filter(x => x.at < t).map(x => x.at))};
+  if (t - now <= 600000) c.b10 = 1; if (t - now <= 300000) c.b5 = 1; // no late beeps
+  saved.counts.push(c); store();
+  $('ctime').value = ''; $('ctext').value = ''; $('cerr').textContent = '';
+  closePanel();
+}
+$('cadd').onclick = addCount;
+for (const id of ['ctime','ctext']) $(id).addEventListener('keydown', e => { if (e.key === 'Enter') addCount(); });
+$('ctime').addEventListener('input', () => { $('cerr').textContent = ''; });
+$('meset').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.c) { const d = new Date(Date.now() + b.dataset.c*60000); $('ctime').value = pad(d.getHours())+':'+pad(d.getMinutes()); $('cerr').textContent = ''; }
+  if (b.dataset.cdel) { saved.counts = saved.counts.filter(c => c.id !== +b.dataset.cdel); store(); meRender(); draw(); }
+});
+$('csound').onclick = () => { saved.csound = saved.csound === false; store(); meRender(); };
+$('ctest').onclick = () => tone(SOUND.now);
+$('modes').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.mode === 'me') saved.mode = 'me'; else delete saved.mode;
+  store(); render(); draw();
+});
 
 /* ---------- Music ----------
    Songs stay on this phone (IndexedDB). Start times are minutes before a timer ends. */
@@ -333,6 +450,8 @@ function heard(key) { saved.heard[key] = 1; store(); }
 player.addEventListener('ended', () => { const c = cur; halt(); if (c && c.key) heard(c.key); if (!$('panel').hidden) music(); });
 function musicTick() {
   if (starting) return;
+  if (isMe()) { if (cur && !cur.test) halt(); return; } // no kids' music in My countdown
+  $('tapme').textContent = 'Tap once for music';
   const now = Date.now(), all = slots(dayAt(0));
   $('tapme').hidden = !songs.length || tapped();
   if (cur && cur.loop) {
@@ -404,6 +523,11 @@ setInterval(stayOn, 30000);
 let wasTapped = false; // a first tap only switches sound on; later taps stop a song
 $('timer').addEventListener('click', () => {
   stayOn();
+  if (isMe()) { // tap clears a finished countdown
+    audio(); wasTapped = true;
+    const c = saved.counts[0]; if (c && c.at <= Date.now()) { saved.counts.shift(); store(); }
+    draw(); return;
+  }
   if (wasTapped && cur) { const c = cur; halt(); if (c.key) heard(c.key); return; }
   wasTapped = true;
   if (!document.fullscreenElement && document.documentElement.requestFullscreen)
@@ -420,12 +544,18 @@ function openPanel() {
   const today = dayAt(0);
   pick = Date.now() >= at(today, times(today).night) ? dayAt(1) : today; // after bedtime, start on tomorrow
   field = null; busyOpen = false; $('upmsg').textContent = ''; $('panel').hidden = false; $('panel').scrollTop = 0; render(); poke();
+  if (isMe()) setTimeout(() => $('ctime').focus(), 50);
 }
 function closePanel() { wasTapped = true; if (cur && cur.test) halt(); clearTimeout(idle); $('panel').hidden = true; draw(); }
 function poke() { clearTimeout(idle); idle = setTimeout(closePanel, 180000); }
 for (const e of ['pointerdown','input','keydown']) $('panel').addEventListener(e, poke);
 
 function render() {
+  const me = isMe();
+  document.querySelectorAll('#modes button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.mode === 'me') === me)));
+  $('meset').hidden = !me; $('kidset').hidden = me; $('wordsbox').hidden = me;
+  $('ptitle').textContent = me ? 'My countdown' : 'Timer times';
+  if (me) meRender();
   const s = current(Date.now());
   $('now').textContent = s ? 'Right now: '+s.color+' until '+nice(pad(new Date(s.end).getHours())+':'+pad(new Date(s.end).getMinutes()))+'.' : 'Right now: nothing running.';
   $('days').innerHTML = [0,1,2,3,4,5,6].map(n => { const d = dayAt(n);
@@ -484,7 +614,7 @@ async function dropFace() { for (const x of await ask(box('readonly').getAll()))
 $('facedel').onclick = async () => { await dropFace(); await loadSongs(); };
 
 /* Update now: fetch the newest page, keep it for airplane mode, then reopen it */
-const VERSION = '6';
+const VERSION = '7';
 $('update').onclick = async () => {
   const say = m => { $('upmsg').textContent = m; };
   say('Checking...');
